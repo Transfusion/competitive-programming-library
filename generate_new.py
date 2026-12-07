@@ -3,7 +3,7 @@ from pathlib import Path
 
 # from parser import CPPParser
 
-from amalgamater import CPPAmalgamater, PythonAmalgamater
+from amalgamater import CPPAmalgamater, JavaAmalgamater, PythonAmalgamater
 
 from file_walker import walk
 from import_replacer import replace
@@ -27,6 +27,10 @@ match extension:
         amalgamater = CPPAmalgamater()
     case ".py":
         amalgamater = PythonAmalgamater()
+    case ".java":
+        amalgamater = JavaAmalgamater()
+    case _:
+        parser.error(f"unsupported file extension {extension!r}: expected .cpp, .py or .java")
 
 # imports_to_replace = walk(parsed_arguments.main, parser)
 # replaced_output = replace(open(os.path.join(parsed_arguments.main)).read(), imports_to_replace)
