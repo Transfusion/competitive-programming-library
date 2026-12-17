@@ -8,6 +8,16 @@
 #include <vector>
 #endif
 
+#ifndef __STD_TUPLE__
+#define __STD_TUPLE__
+#include <tuple>
+#endif
+
+#ifndef __STD_CSTDDEF__
+#define __STD_CSTDDEF__
+#include <cstddef>
+#endif
+
 #define REP(i, n) for (int i = 0; (i) < (int)(n); ++(i))
 
 
