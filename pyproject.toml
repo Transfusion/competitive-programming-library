@@ -7,7 +7,7 @@ authors = ["Bryan Kok <bryan.wyern1@gmail.com>"]
 license = "MIT"
 
 [tool.poetry.dependencies]
-python = "^3.9"
+python = "^3.10"
 cxxheaderparser = "^1.6.1"
 javalang = "^0.13.0"
 

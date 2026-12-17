@@ -5,9 +5,9 @@ that uses code from this library and produce one self-contained file by pasting
 the library code it uses in place of its `#include`s / imports.
 
 - [Common](#common) - layout, `generate_new.py`, runner scripts, rules shared by all languages
-- [C++](#c) - `cpcpp.sh` and the rules for `#include`s
-- [Python](#python) - `cppy.sh` and the rules for imports
-- [Java](#java) - `cpjava.sh` and the rules for imports
+- [C++](#c) - `cpcpp.py` and the rules for `#include`s
+- [Python](#python) - `cppy.py` and the rules for imports
+- [Java](#java) - `cpjava.py` and the rules for imports
 
 ---
 
@@ -24,7 +24,6 @@ the library code it uses in place of its `#include`s / imports.
 | `scripts/` | Runner scripts that amalgamate and run in one step |
 | `tools/javaparser/`, `third_party/javaparser/` | Java 21 AST helper and its vendored JavaParser dependency |
 | `ac-library/`, `generate_atcoder.py`, `atcoder/` | AtCoder Library submodule and its generated self-contained headers (see [C++](#atcoder-library)) |
-| `generate.py` | Older whole-library generator (see below) |
 
 ### `generate_new.py`
 
@@ -64,13 +63,13 @@ also shows up in later MinGW shells as `/c/Users/...`:
 
 ### Runner scripts
 
-`scripts/cpcpp.sh` (C++), `scripts/cppy.sh` (Python) and `scripts/cpjava.sh`
+`scripts/cpcpp.py` (C++), `scripts/cppy.py` (Python) and `scripts/cpjava.py`
 (Java) share the same shape:
 
 ```sh
-cpcpp.sh  [-E|--emit] <solution.cpp> [extra g++ args...]
-cppy.sh   [-E|--emit] <solution.py>  [program args...]
-cpjava.sh [-E|--emit] <solution.java> [program args...]
+cpcpp.py  [-E|--emit] <solution.cpp> [extra g++ args...]
+cppy.py   [-E|--emit] <solution.py>  [program args...]
+cpjava.py [-E|--emit] <solution.java> [program args...]
 ```
 
 - `-E` / `--emit` prints the amalgamated source instead of running it - this is
@@ -78,12 +77,14 @@ cpjava.sh [-E|--emit] <solution.java> [program args...]
 - The solution path may be relative or absolute; it is made absolute before
   being handed to `generate_new.py`, so the result does not depend on your
   current directory.
-- The interpreter running `generate_new.py` is the first one that actually
-  starts among every `python3` / `python` on `PATH`, then `py -3`. A plain
-  lookup is not enough because a broken shim can shadow a working interpreter.
-  Override it with `CPCPP_PYTHON` / `CPPY_PYTHON` / `CPJAVA_PYTHON`.
-- Temporary files come from `mktemp` and are removed on exit. Both are bash
-  scripts, so run them from a MinGW / Git Bash shell, not `cmd`.
+- The interpreter running `generate_new.py` (and, for `cppy.py`, the
+  amalgamated program) is chosen in this order: `CPCPP_PYTHON` / `CPPY_PYTHON` /
+  `CPJAVA_PYTHON` if set, otherwise the active virtualenv's
+  `Scripts/python.exe` or `bin/python`, otherwise the interpreter running the
+  script. It must be Python 3.10 or newer.
+- Temporary files are created with Python's `tempfile` module and removed on
+  exit. The runners have a `python3` shebang, so run them from Git Bash on
+  Windows or a POSIX shell / WSL on Linux, not `cmd`.
 
 ### Rules for the file to be amalgamated (all languages)
 
@@ -99,38 +100,23 @@ cpjava.sh [-E|--emit] <solution.java> [program args...]
    files free of anything that should not be submitted (debug output, local
    file I/O).
 
-### Whole-library generator (`generate.py`)
-
-The older generator concatenates entire algorithm folders instead of following
-a solution's includes / imports:
-
-```sh
-$ python generate.py  -h
-usage: generate.py [-h] --lang {python,cpp} [--algos ALGOS [ALGOS ...]]
-
-optional arguments:
-  -h, --help            show this help message and exit
-  --lang {python,cpp}
-  --algos ALGOS [ALGOS ...]
-                        List of directories to include; all if unspecified
-```
-
 ---
 
 ## C++
 
 `CPPAmalgamater` replaces every `#include "..."` line with the (recursively
-amalgamated) contents of that file. Roughly, `cpcpp.sh` does:
+amalgamated) contents of that file. Roughly, `cpcpp.py` does:
 
 ```sh
-python3 generate_new.py --main <file> | g++ -std=c++17 -x c++ -o <tmp> - && <tmp>
+python3 scripts/cpcpp.py -E <file> | g++ -std=c++17 -x c++ -o <tmp> - && <tmp>
 ```
 
-### Prerequisite: use the UCRT64 shell (Windows)
+### Prerequisite: Git Bash and the UCRT64 toolchain (Windows)
 
-Launch `C:\msys64\ucrt64.exe` (or `mingw64.exe`). **Not** the plain MSYS shell -
-that environment has neither `g++` nor `python3` on `PATH`, so the script fails
-with `command not found`.
+Run the scripts from Git Bash. `g++` and `python3` must be on `PATH`; on this
+setup they come from the MSYS2 UCRT64 environment (the plain MSYS shell has
+neither, so use `C:\msys64\ucrt64.exe` or add its `bin` directory to `PATH` in
+Git Bash).
 
 Install the toolchain if needed:
 
@@ -150,16 +136,16 @@ $ which g++ python3
 
 ```sh
 $ cd ~/competitive_programming/codeforces/itmo-pilot-course
-$ cpcpp.sh ./segment_tree_part_1_c_fix.cpp
-$ cpcpp.sh ./segment_tree_part_1_c_fix.cpp -O2 -DLOCAL   # extra args go to g++
-$ cpcpp.sh -E ./segment_tree_part_1_c_fix.cpp > submit.cpp
+$ cpcpp.py ./segment_tree_part_1_c_fix.cpp
+$ cpcpp.py ./segment_tree_part_1_c_fix.cpp -O2 -DLOCAL   # extra args go to g++
+$ cpcpp.py -E ./segment_tree_part_1_c_fix.cpp > submit.cpp
 ```
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `CXX` | `g++` | Compiler |
 | `CPCPP_STD` | `-std=c++17` | Language standard flag |
-| `CPCPP_PYTHON` | auto-detected | Interpreter for `generate_new.py` |
+| `CPCPP_PYTHON` | auto-detected | Override interpreter for `generate_new.py` |
 
 ### AtCoder Library
 
@@ -253,12 +239,12 @@ C:\Users\admin\competitive_programming_library\union_find\dsu.py
 ```sh
 $ source ~/competitive_programming/.venv/Scripts/activate
 $ cd ~/competitive_programming/misc
-$ cppy.sh test_cplib.py < input.txt
-$ cppy.sh test_cplib.py foo bar        # extra args go to the program (sys.argv)
-$ cppy.sh -E test_cplib.py > submit.py
+$ cppy.py test_cplib.py < input.txt
+$ cppy.py test_cplib.py foo bar        # extra args go to the program (sys.argv)
+$ cppy.py -E test_cplib.py > submit.py
 ```
 
-- With a virtualenv active, `cppy.sh` prefers `$VIRTUAL_ENV/Scripts/python.exe`
+- With a virtualenv active, `cppy.py` prefers `$VIRTUAL_ENV/Scripts/python.exe`
   (or `bin/python`) - a Windows venv only ships `python.exe`, so otherwise a
   system `python3` would win. `CPPY_PYTHON` overrides it.
 - The amalgamated program is run with the same interpreter, from a temporary
@@ -372,14 +358,14 @@ once the library root is a source root next to your solutions:
 
 ```sh
 $ cd ~/competitive_programming/codeforces/round_1
-$ cpjava.sh ./Main.java
-$ cpjava.sh ./Main.java arg1 arg2     # extra args go to the program
-$ cpjava.sh -E ./Main.java > submit/Main.java   # keep the original file name!
+$ cpjava.py ./Main.java
+$ cpjava.py ./Main.java arg1 arg2     # extra args go to the program
+$ cpjava.py -E ./Main.java > submit/Main.java   # keep the original file name!
 ```
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `CPJAVA_PYTHON` | auto-detected | Interpreter for `generate_new.py` |
+| `CPJAVA_PYTHON` | auto-detected | Override interpreter for `generate_new.py` |
 | `CPJAVA_JAVAC` | `javac` | Compiler |
 | `CPJAVA_JAVA` | `java` | Runtime |
 | `CPJAVA_RELEASE` | `21` | `--release` level used to compile the solution |
@@ -432,3 +418,31 @@ $ cpjava.sh -E ./Main.java > submit/Main.java   # keep the original file name!
    is not detected and would be missing from the pasted output. Diamond and
    cyclic imports are fine; each file is pasted once.
 4. **Files are read as UTF-8.**
+
+---
+
+## Maintaining this library
+
+The generator and runner scripts use a Poetry-managed virtualenv, separate from
+the virtualenv used to run your solutions. From the repository root, install or
+update the environment and activate it.
+
+**Git Bash / WSL / Linux:**
+
+```sh
+poetry install
+eval "$(poetry env activate)"
+```
+
+**PowerShell:**
+
+```powershell
+poetry install
+Invoke-Expression (poetry env activate)
+```
+
+Poetry 2.0+ no longer ships `poetry shell` by default, so use
+`poetry env activate` as shown above. After activation, `which python` (or
+`Get-Command python` in PowerShell) should point at the Poetry virtualenv; leave
+it with `deactivate`. To run a single command without changing the current
+shell, use `poetry run <command>` instead.
