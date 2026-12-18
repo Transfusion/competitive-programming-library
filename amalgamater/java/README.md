@@ -6,5 +6,5 @@
 - License chosen for this distribution: Apache License 2.0; see `LICENSE` and `LICENSE.APACHE`.
 
 The JAR is vendored so Java amalgamation works offline without Maven. The
-helper in `tools/javaparser/JavaAst.java` is compiled with `javac --release 21
--proc:none`; `amalgamater.py` verifies the checksum before using it.
+helper in `JavaAst.java` is compiled with `javac --release 21 -proc:none`;
+`ast_parser.py` verifies the checksum before using it.

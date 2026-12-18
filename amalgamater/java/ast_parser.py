@@ -11,9 +11,9 @@ class JavaAstParser:
     """Compiles and runs the vendored JavaParser helper once per generator run."""
 
     def __init__(self):
-        library_root = Path(__file__).resolve().parent
-        jar = library_root / "third_party" / "javaparser" / "javaparser-core-3.28.2.jar"
-        helper = library_root / "tools" / "javaparser" / "JavaAst.java"
+        parser_dir = Path(__file__).resolve().parent
+        jar = parser_dir / "javaparser-core-3.28.2.jar"
+        helper = parser_dir / "JavaAst.java"
         digest = hashlib.sha256(jar.read_bytes()).hexdigest()
         expected = "b5499a3b1c40b16c0671fabe478c9aafeab38160c6fde74a6c13f42d86716ecd"
         if digest != expected:

@@ -19,10 +19,8 @@ the library code it uses in place of its `#include`s / imports.
 |---|---|
 | `<algorithm>/` (`union_find/`, `quicksort/`, `segtree/`, ...) | Library code, one folder per algorithm, `.cpp`, `.py` and/or `.java` |
 | `generate_new.py` | Amalgamates one solution file and prints the result to stdout |
-| `amalgamater.py` | `CPPAmalgamater`, `PythonAmalgamater` and `JavaAmalgamater`, used by `generate_new.py` |
-| `java_ast_parser.py` | Compiles and invokes the JavaParser helper for Java amalgamation |
+| `amalgamater/` | Abstract base class and the C++, Python and Java amalgamaters, used by `generate_new.py` |
 | `scripts/` | Runner scripts that amalgamate and run in one step |
-| `tools/javaparser/`, `third_party/javaparser/` | Java 21 AST helper and its vendored JavaParser dependency |
 | `ac-library/`, `generate_atcoder.py`, `atcoder/` | AtCoder Library submodule and its generated self-contained headers (see [C++](#atcoder-library)) |
 
 ### `generate_new.py`
@@ -190,15 +188,6 @@ python generate_atcoder.py   # re-run after every submodule update
    its body in `#ifndef` / `#define` / `#endif`. `#pragma once` does not help -
    after amalgamation everything is one file. (The generated `atcoder/` headers
    keep ac-library's own guards, so including those twice is fine.)
-3. **Follow the existing convention for standard headers**, wrapping each in a
-   guard named after it:
-
-   ```cpp
-   #ifndef __STD_VECTOR__
-   #define __STD_VECTOR__
-   #include <vector>
-   #endif
-   ```
 
 ---
 
@@ -207,7 +196,7 @@ python generate_atcoder.py   # re-run after every submodule update
 `PythonAmalgamater` replaces each `from <package>.<module> import <names>` that
 refers to a file in this library with that file's contents (pasted once, after
 the modules it imports itself), then deletes the import. The library root is
-the directory containing `amalgamater.py`.
+the repository root.
 
 ### Setup: put the library root on the interpreter's path
 
